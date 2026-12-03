@@ -17,6 +17,8 @@
         <jackson.version>2.17.2</jackson.version>
         <allure.version>2.29.0</allure.version>
         <aspectj.version>1.9.23</aspectj.version>
+        <cucumber.version>7.20.1</cucumber.version>
+        <hamcrest.version>3.0</hamcrest.version>
     </properties>
 
     <dependencies>
@@ -59,6 +61,28 @@
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
             <version>${jackson.version}</version>
+        </dependency>
+
+        <!-- Cucumber BDD scenarios run through the existing TestNG suite. -->
+        <dependency>
+            <groupId>io.cucumber</groupId>
+            <artifactId>cucumber-java</artifactId>
+            <version>${cucumber.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.cucumber</groupId>
+            <artifactId>cucumber-testng</artifactId>
+            <version>${cucumber.version}</version>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- Explicit Hamcrest dependency for expressive response assertions. -->
+        <dependency>
+            <groupId>org.hamcrest</groupId>
+            <artifactId>hamcrest</artifactId>
+            <version>${hamcrest.version}</version>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 

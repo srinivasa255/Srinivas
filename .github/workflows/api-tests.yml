@@ -7,6 +7,7 @@ on:
     branches: [ main, master ]
   schedule:
     - cron: '0 * * * *'
+    - cron: '30 4 * * *'
   workflow_dispatch:
 
 jobs:
@@ -40,6 +41,19 @@ jobs:
           path: target/site/allure-maven-plugin/
           retention-days: 14
 
+      - name: Upload Java and Cucumber test-case reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: java-test-reports
+          path: |
+            target/surefire-reports/*.xml
+            target/cucumber-report.json
+            target/cucumber-report.html
+            target/cucumber-report.xml
+          if-no-files-found: warn
+          retention-days: 14
+
   bruno-tests:
     runs-on: ubuntu-latest
 
@@ -59,6 +73,7 @@ jobs:
           npx --yes @usebruno/cli@4.4.0 run --env local --reporter-junit ../../target/bruno-results.xml
 
       - name: Run Bruno Bru-format collection
+        if: always()
         working-directory: bruno/dummyjson-poc-bru
         run: |
           mkdir -p ../../target
@@ -74,3 +89,66 @@ jobs:
             target/bruno-bru-results.xml
           if-no-files-found: ignore
           retention-days: 14
+
+  daily-email-report:
+    if: always() && github.event_name == 'schedule' && github.event.schedule == '30 4 * * *'
+    needs: [ api-tests, bruno-tests ]
+    runs-on: ubuntu-latest
+    env:
+      REPORT_EMAIL_TO: ${{ vars.REPORT_EMAIL_TO }}
+      REPORT_EMAIL_FROM: ${{ secrets.REPORT_EMAIL_FROM }}
+      SMTP_SERVER: ${{ secrets.SMTP_SERVER }}
+      SMTP_PORT: ${{ secrets.SMTP_PORT }}
+      SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+      SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+      JAVA_JOB_RESULT: ${{ needs.api-tests.result }}
+      BRUNO_JOB_RESULT: ${{ needs.bruno-tests.result }}
+      GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Download Java and Cucumber reports
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: java-test-reports
+          path: target/reports/java
+
+      - name: Download Bruno reports
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: bruno-junit-report
+          path: target/reports/bruno
+
+      - name: Build case-by-case email report
+        run: python scripts/generate_test_email_report.py target/reports target/email-report.html
+
+      - name: Upload consolidated daily report
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-api-test-report
+          path: target/email-report.html
+          retention-days: 30
+
+      - name: Email report to peers
+        if: ${{ env.REPORT_EMAIL_TO != '' && env.REPORT_EMAIL_FROM != '' && env.SMTP_SERVER != '' && env.SMTP_USERNAME != '' && env.SMTP_PASSWORD != '' }}
+        uses: dawidd6/action-send-mail@v6
+        with:
+          server_address: ${{ env.SMTP_SERVER }}
+          server_port: ${{ env.SMTP_PORT || '587' }}
+          secure: false
+          username: ${{ env.SMTP_USERNAME }}
+          password: ${{ env.SMTP_PASSWORD }}
+          to: ${{ env.REPORT_EMAIL_TO }}
+          from: ${{ env.REPORT_EMAIL_FROM }}
+          subject: Daily API test report - ${{ needs.api-tests.result }} / ${{ needs.bruno-tests.result }}
+          html_body: file://target/email-report.html
+          attachments: target/reports/java/surefire-reports/*.xml,target/reports/java/cucumber-report.json,target/reports/java/cucumber-report.html,target/reports/bruno/*.xml

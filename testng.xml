@@ -7,6 +7,8 @@
         <classes>
             <class name="com.poc.tests.MobileWebBackendApiTest"/>
             <class name="com.poc.tests.PostsApiTest"/>
+            <class name="com.poc.tests.ResponseBodyValidationTest"/>
+            <class name="com.poc.tests.CucumberTestRunner"/>
         </classes>
     </test>
 </suite>
