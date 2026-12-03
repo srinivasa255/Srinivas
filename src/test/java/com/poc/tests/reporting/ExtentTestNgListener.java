@@ -4,6 +4,7 @@ import com.aventstack.extentreports.ExtentReports;
 import com.aventstack.extentreports.ExtentTest;
 import com.aventstack.extentreports.Status;
 import com.aventstack.extentreports.reporter.ExtentSparkReporter;
+import com.aventstack.extentreports.reporter.configuration.Theme;
 import org.testng.IExecutionListener;
 import org.testng.ITestListener;
 import org.testng.ITestResult;
@@ -23,9 +24,12 @@ public class ExtentTestNgListener implements ITestListener, IExecutionListener {
             ExtentSparkReporter spark = new ExtentSparkReporter(reportPath.toString());
             spark.config().setDocumentTitle("REST Assured TestNG Results");
             spark.config().setReportName("API Automation - TestNG");
+            spark.config().setTheme(Theme.DARK);
             extent = new ExtentReports();
             extent.attachReporter(spark);
             extent.setSystemInfo("Framework", "REST Assured / TestNG");
+            extent.setSystemInfo("Java Version", System.getProperty("java.version"));
+            extent.setSystemInfo("Operating System", System.getProperty("os.name"));
         } catch (Exception exception) {
             throw new IllegalStateException("Could not initialize the TestNG Extent report", exception);
         }
