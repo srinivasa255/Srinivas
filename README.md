@@ -59,7 +59,7 @@ npx --yes @usebruno/cli@4.4.0 run --env local
 
 `.github/workflows/api-tests.yml` runs Maven/TestNG/Cucumber and both Bruno collections for pushes, pull requests, manual dispatch, and hourly. The daily `30 4 * * *` schedule is 10:00 AM IST; it produces a case-by-case pass/fail/skip email report and attaches reports.
 
-Email delivery requires the repository variable `REPORT_EMAIL_TO` and Actions secrets `REPORT_EMAIL_FROM`, `SMTP_SERVER`, `SMTP_USERNAME`, and `SMTP_PASSWORD`; optionally set `SMTP_PORT` (defaults to 587). For Gmail use an App Password, not your normal account password. Without SMTP settings, the report still uploads as a workflow artifact.
+Email delivery uses repository variables `REPORT_EMAIL_TO` and `REPORT_EMAIL_FROM`, plus Actions secrets `SMTP_SERVER`, `SMTP_USERNAME`, and `SMTP_PASSWORD`; optionally set `SMTP_PORT` (defaults to 587). For Gmail use an App Password, not your normal account password. Without SMTP settings, the report still uploads as a workflow artifact.
 
 ## Project layout
 
@@ -236,4 +236,4 @@ If `target\performance\html-report` already exists from a previous run, remove t
 
 Open **Actions → JMeter API Performance Demo → Run workflow** and choose 1, 2, or 5 users and 1, 3, or 5 complete journeys per user. The workflow also runs daily at 10:00 AM IST (`30 4 * * *` UTC). It downloads pinned Apache JMeter 5.6.3, starts only the local fixture, runs the plan, adds sample count/error/average/p95/max timings to the Actions run summary, and uploads `jmeter-performance-report` with the HTML dashboard, raw JTL, and fixture log. Scheduled runs also email a per-endpoint summary with the dashboard ZIP and raw JTL attached. Artifacts are retained for 14 days. The report shows a row for each endpoint sampler so the E2E flow's steps can be compared individually.
 
-The JMeter email uses the same repository configuration as the daily API email: set `REPORT_EMAIL_TO` as a repository variable and `REPORT_EMAIL_FROM`, `SMTP_SERVER`, `SMTP_USERNAME`, and `SMTP_PASSWORD` as Actions secrets; optionally set `SMTP_PORT` (defaults to 587). Without these settings, the scheduled run still uploads its report artifact.
+The JMeter email uses the same repository configuration as the daily API email: set `REPORT_EMAIL_TO` and `REPORT_EMAIL_FROM` as repository variables and `SMTP_SERVER`, `SMTP_USERNAME`, and `SMTP_PASSWORD` as Actions secrets; optionally set `SMTP_PORT` (defaults to 587). Without SMTP settings, the scheduled run still uploads its report artifact.
