@@ -31,9 +31,9 @@ The active TestNG suite is `testng.xml`. Run only tagged Cucumber scenarios with
 mvn test -Dcucumber.filter.tags="@auth"
 ```
 
-Cucumber outputs are written to `target/cucumber-report.*`. Extent reports are generated as `target/extent-reports/testng.html` and `target/extent-reports/cucumber.html`; Allure results are under `target/allure-results` (`mvn allure:serve` opens the report).
+Cucumber outputs are written to `target/cucumber-report.*`. Extent reports are generated with a dark dashboard theme at `target/extent-reports/testng.html` and `target/extent-reports/cucumber.html`; open either HTML file in a browser to view test totals, pass/fail/skip charts, timing, categories, and environment details. GitHub Actions uploads these under the `java-test-reports` artifact for each run. Allure results are under `target/allure-results` (`mvn allure:serve` opens the report).
 
-Examples demonstrate JSON Schema and Hamcrest validation; Java `List`, `Set`, `Map`, `Deque`, streams and lambdas; POJO request serialization and response deserialization; JSON-driven TestNG `DataProvider`; Basic auth against httpbin; and bearer-token authentication through REST Assured's OAuth2 access-token support. DummyJSON does not expose a complete OAuth2 grant/token-issuance flow. `UserLifecycleChainingTest` demonstrates create ? retrieve ? update ? retrieve against a stateful in-memory HTTP test server, avoiding the non-persistence limitation of the public sample API.
+Examples demonstrate JSON Schema and Hamcrest validation; Java `List`, `Set`, `Map`, `Deque`, streams and lambdas; POJO request serialization and response deserialization; JSON-driven TestNG `DataProvider`; Basic auth against httpbin; and bearer-token authentication through REST Assured's OAuth2 access-token support. DummyJSON does not expose a complete OAuth2 grant/token-issuance flow. `UserLifecycleChainingTest` demonstrates create → retrieve → update → retrieve against a stateful in-memory HTTP test server, avoiding the non-persistence limitation of the public sample API.
 
 REST Assured logs request method/URI and HTTP error responses for diagnosis. Authorization credentials/headers and normal response bodies are not logged.
 
