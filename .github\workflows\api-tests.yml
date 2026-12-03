@@ -1,0 +1,76 @@
+name: REST Assured API POC Tests
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  schedule:
+    - cron: '0 * * * *'
+  workflow_dispatch:
+
+jobs:
+  api-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Run REST Assured TestNG Suite
+        run: mvn clean test
+        continue-on-error: false
+
+      - name: Generate Allure HTML Report
+        if: always()
+        run: mvn allure:report
+
+      - name: Upload Allure Report Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report
+          path: target/site/allure-maven-plugin/
+          retention-days: 14
+
+  bruno-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run Bruno API collection
+        working-directory: bruno/dummyjson-poc
+        run: |
+          mkdir -p ../../target
+          npx --yes @usebruno/cli@4.4.0 run --env local --reporter-junit ../../target/bruno-results.xml
+
+      - name: Run Bruno Bru-format collection
+        working-directory: bruno/dummyjson-poc-bru
+        run: |
+          mkdir -p ../../target
+          npx --yes @usebruno/cli@4.4.0 run --env local --reporter-junit ../../target/bruno-bru-results.xml
+
+      - name: Upload Bruno JUnit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bruno-junit-report
+          path: |
+            target/bruno-results.xml
+            target/bruno-bru-results.xml
+          if-no-files-found: ignore
+          retention-days: 14

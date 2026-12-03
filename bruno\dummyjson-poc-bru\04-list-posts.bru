@@ -1,0 +1,16 @@
+meta {
+  name: List posts
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/posts?limit=10
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.posts.length: gt 0
+}

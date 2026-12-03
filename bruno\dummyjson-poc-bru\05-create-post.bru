@@ -1,0 +1,29 @@
+meta {
+  name: Create simulated post
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/posts/add
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "title": "API automation POC",
+    "body": "A sample post created by Bruno.",
+    "userId": 5
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.title: eq API automation POC
+  res.body.id: gt 0
+}

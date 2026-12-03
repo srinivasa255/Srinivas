@@ -1,0 +1,35 @@
+info:
+  name: Create simulated post
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{baseUrl}}/posts/add"
+  body:
+    type: json
+    data: |-
+      {
+        "title": "API automation POC",
+        "body": "A sample post created by Bruno.",
+        "userId": 5
+      }
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+    - expression: res.body.title
+      operator: eq
+      value: API automation POC
+    - expression: res.body.id
+      operator: gt
+      value: "0"
+
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: true
+  maxRedirects: 5

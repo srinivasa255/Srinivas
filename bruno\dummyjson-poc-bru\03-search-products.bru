@@ -1,0 +1,16 @@
+meta {
+  name: Search products
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/products/search?q=phone
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.total: gt 0
+}
