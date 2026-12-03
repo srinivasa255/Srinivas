@@ -43,12 +43,12 @@ import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInC
 public class ResponseBodyValidationTest {
     private RequestSpecification appSpec;
 
-    @BeforeClass
+    @BeforeClass(alwaysRun = true)
     public void createRequestSpecification() {
         appSpec = SpecFactory.getRequestSpec(ConfigManager.get("target.app.base.url"));
     }
 
-    @Test(description = "Validate product response contract and process JSON with Java collections")
+    @Test(groups = {"smoke", "regression"}, description = "Validate product response contract and process JSON with Java collections")
     @Description("Demonstrates JSON schema validation, List, Set, Map, Deque, lambda and stream assertions.")
     public void validatesProductResponseWithCollectionsStreamsAndHamcrest() {
         Map<String, Object> queryParams = new LinkedHashMap<>();

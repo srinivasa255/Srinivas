@@ -16,6 +16,15 @@ Prerequisites: Java 17+ and Maven 3.8+.
 mvn clean test
 ```
 
+Run the short API smoke suite for quick feedback, or the full regression suite explicitly:
+
+```bash
+mvn clean test -Psmoke
+mvn clean test -Pregression
+```
+
+The default `mvn clean test` runs regression. Smoke includes core login/profile, product search, post listing, and schema/body validation. Pull requests run smoke tests; pushes, schedules, and manual workflow runs execute regression plus Bruno.
+
 The active TestNG suite is `testng.xml`. Run only tagged Cucumber scenarios with:
 
 ```bash
@@ -27,6 +36,14 @@ Cucumber outputs are written to `target/cucumber-report.*`. Extent reports are g
 Examples demonstrate JSON Schema and Hamcrest validation; Java `List`, `Set`, `Map`, `Deque`, streams and lambdas; POJO request serialization and response deserialization; JSON-driven TestNG `DataProvider`; Basic auth against httpbin; and bearer-token authentication through REST Assured's OAuth2 access-token support. DummyJSON does not expose a complete OAuth2 grant/token-issuance flow. `UserLifecycleChainingTest` demonstrates create ? retrieve ? update ? retrieve against a stateful in-memory HTTP test server, avoiding the non-persistence limitation of the public sample API.
 
 REST Assured logs request method/URI and HTTP error responses for diagnosis. Authorization credentials/headers and normal response bodies are not logged.
+
+## How the framework supports efficient delivery
+
+- **API testing efficiency and faster regression:** dedicated `smoke` and `regression` Maven profiles; pull requests run the fast smoke subset, while scheduled and push runs cover the full suite.
+- **Coverage and reliability:** Cucumber feature scenarios, JSON Schema/Hamcrest response assertions, positive and negative authentication cases, JSON-driven data sets, and a stateful create/retrieve/update chain test.
+- **Reusable automation:** shared REST client, request-spec/auth helpers, routes, request/response POJOs and reusable Cucumber steps.
+- **Defect identification/reporting:** response status/body assertions, request URI and error-response logging, Surefire XML, Cucumber output, and Extent/Allure reports uploaded as CI artifacts.
+- **CI/CD integration:** GitHub Actions executes on pull requests, pushes, hourly and daily schedules, with separate Java and Bruno jobs and daily email reporting.
 
 The `emilys` credentials in `src/test/resources/config.properties` are DummyJSON's public demo account. For another target, set `-Dtarget.app.base.url=...`, `-Dtarget.app.username=...`, and `-Dtarget.app.password=...`. Do not commit private credentials.
 

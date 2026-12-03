@@ -21,12 +21,12 @@ import java.util.Map;
 public class PostsApiTest {
     private RequestSpecification appSpec;
 
-    @BeforeClass
+    @BeforeClass(alwaysRun = true)
     public void createRequestSpecification() {
         appSpec = SpecFactory.getRequestSpec(ConfigManager.get("target.app.base.url"));
     }
 
-    @Test(description = "List posts and validate the collection response")
+    @Test(groups = {"smoke", "regression"}, description = "List posts and validate the collection response")
     @Story("List Posts")
     @Description("Calls GET /posts and checks the collection contains sample posts.")
     public void testListPosts() {
@@ -38,7 +38,7 @@ public class PostsApiTest {
         Assert.assertNotNull(response.jsonPath().getString("posts[0].title"));
     }
 
-    @Test(description = "Create a simulated post and verify the response")
+    @Test(groups = "regression", description = "Create a simulated post and verify the response")
     @Story("Create Post")
     @Description("Calls POST /posts/add; DummyJSON simulates writes and does not persist them.")
     public void testCreatePost() {
@@ -55,7 +55,7 @@ public class PostsApiTest {
         Assert.assertEquals(response.jsonPath().getString("title"), payload.get("title"));
     }
 
-    @Test(description = "Update a simulated post and verify the response")
+    @Test(groups = "regression", description = "Update a simulated post and verify the response")
     @Story("Update Post")
     @Description("Calls PUT /posts/1; the sample API returns an updated representation without persistence.")
     public void testUpdatePost() {
@@ -69,7 +69,7 @@ public class PostsApiTest {
         Assert.assertEquals(response.jsonPath().getString("title"), payload.get("title"));
     }
 
-    @Test(description = "Delete a simulated post and verify the response")
+    @Test(groups = "regression", description = "Delete a simulated post and verify the response")
     @Story("Delete Post")
     @Description("Calls DELETE /posts/1; the sample API returns isDeleted instead of removing persisted data.")
     public void testDeletePost() {

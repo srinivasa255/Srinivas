@@ -22,6 +22,7 @@
         <extentreports.version>5.1.2</extentreports.version>
         <extentreports-cucumber.version>1.14.0</extentreports-cucumber.version>
         <mockwebserver.version>4.12.0</mockwebserver.version>
+        <testng.groups>regression</testng.groups>
     </properties>
 
     <dependencies>
@@ -118,6 +119,7 @@
                     <suiteXmlFiles>
                         <suiteXmlFile>testng.xml</suiteXmlFile>
                     </suiteXmlFiles>
+                    <groups>${testng.groups}</groups>
                     <argLine>
                         -javaagent:"${settings.localRepository}/org/aspectj/aspectjweaver/${aspectj.version}/aspectjweaver-${aspectj.version}.jar"
                     </argLine>
@@ -144,4 +146,19 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <id>smoke</id>
+            <properties>
+                <testng.groups>smoke</testng.groups>
+            </properties>
+        </profile>
+        <profile>
+            <id>regression</id>
+            <properties>
+                <testng.groups>regression</testng.groups>
+            </properties>
+        </profile>
+    </profiles>
 </project>

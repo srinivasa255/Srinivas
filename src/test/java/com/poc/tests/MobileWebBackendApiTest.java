@@ -47,7 +47,7 @@ public class MobileWebBackendApiTest {
         appAuthSpec = SpecFactory.getBearerAuthSpec(appBaseUrl, accessToken);
     }
 
-    @Test(priority = 1, description = "Fetch authenticated user profile via Bearer token")
+    @Test(priority = 1, groups = {"smoke", "regression"}, description = "Fetch authenticated user profile via Bearer token")
     @Story("Authenticated User Profile")
     @Description("Calls GET /auth/me with Authorization: Bearer <token> and validates username.")
     public void testGetAuthenticatedUserProfile() {
@@ -59,7 +59,7 @@ public class MobileWebBackendApiTest {
         );
     }
 
-    @Test(priority = 2, description = "Search products catalog via query parameter")
+    @Test(priority = 2, groups = {"smoke", "regression"}, description = "Search products catalog via query parameter")
     @Story("Catalog Search")
     @Description("Calls GET /products/search?q=phone and verifies non-empty results.")
     public void testSearchCatalogProducts() {

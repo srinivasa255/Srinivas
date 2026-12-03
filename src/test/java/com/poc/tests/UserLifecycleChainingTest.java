@@ -29,7 +29,7 @@ public class UserLifecycleChainingTest {
 
     private MockWebServer server;
 
-    @BeforeClass
+    @BeforeClass(alwaysRun = true)
     public void startStatefulTestApi() throws IOException {
         server = new MockWebServer();
         server.setDispatcher(new Dispatcher() {
@@ -74,7 +74,7 @@ public class UserLifecycleChainingTest {
         USERS.clear();
     }
 
-    @Test(description = "Chain create, retrieve and update using the created resource ID")
+    @Test(groups = "regression", description = "Chain create, retrieve and update using the created resource ID")
     public void createRetrieveAndUpdateUser() {
         var api = SpecFactory.getRequestSpec(server.url("/").toString());
         Response created = RestClient.post(api, "/users", Map.of("name", "Srinivas", "role", "qa"));

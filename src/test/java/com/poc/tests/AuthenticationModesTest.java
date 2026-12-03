@@ -17,7 +17,7 @@ import static org.hamcrest.Matchers.is;
 
 public class AuthenticationModesTest {
 
-    @Test(description = "Exercise HTTP Basic authentication against the httpbin echo API")
+    @Test(groups = "regression", description = "Exercise HTTP Basic authentication against the httpbin echo API")
     public void basicAuthentication() {
         Response response = RestClient.get(
                 SpecFactory.getBasicAuthSpec("https://httpbin.org", "user", "passwd"),
@@ -30,7 +30,7 @@ public class AuthenticationModesTest {
         assertThat(response.jsonPath().getString("user"), equalTo("user"));
     }
 
-    @Test(description = "Use an issued bearer access token with REST Assured OAuth2 support")
+    @Test(groups = "regression", description = "Use an issued bearer access token with REST Assured OAuth2 support")
     public void oauth2BearerAccessToken() {
         String baseUrl = ConfigManager.get("target.app.base.url");
         Response loginResponse = RestClient.post(

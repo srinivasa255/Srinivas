@@ -37,7 +37,7 @@ public class DataDrivenProductSearchTest {
         }
     }
 
-    @Test(dataProvider = "productSearchCases",
+    @Test(groups = "regression", dataProvider = "productSearchCases",
             description = "Run product search with JSON-backed TestNG data")
     public void searchProductsFromJsonTestData(String query, int minimumResults) {
         Response response = RestClient.getWithQuery(

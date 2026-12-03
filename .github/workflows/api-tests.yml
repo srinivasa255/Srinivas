@@ -26,7 +26,12 @@ jobs:
           cache: 'maven'
 
       - name: Run REST Assured TestNG Suite
-        run: mvn clean test
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            mvn clean test -Psmoke
+          else
+            mvn clean test -Pregression
+          fi
         continue-on-error: false
 
       - name: Generate Allure HTML Report
@@ -56,6 +61,7 @@ jobs:
           retention-days: 14
 
   bruno-tests:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
 
     steps:
