@@ -123,7 +123,7 @@ jobs:
           --artifact bruno-junit-report
 
   daily-email-report:
-    if: always() && github.event_name == 'schedule' && github.event.schedule == '30 4 * * *'
+    if: always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && github.event.schedule == '30 4 * * *'))
     needs: [ api-tests, bruno-tests ]
     runs-on: ubuntu-latest
     env:
@@ -181,6 +181,6 @@ jobs:
           password: ${{ env.SMTP_PASSWORD }}
           to: ${{ env.REPORT_EMAIL_TO }}
           from: ${{ env.REPORT_EMAIL_FROM }}
-          subject: Daily API test report - ${{ needs.api-tests.result }} / ${{ needs.bruno-tests.result }}
+          subject: ${{ github.event_name == 'schedule' && 'Daily' || 'Test' }} API test report - ${{ needs.api-tests.result }} / ${{ needs.bruno-tests.result }}
           html_body: file://target/email-report.html
           attachments: target/reports/java/surefire-reports/*.xml,target/reports/java/cucumber-report.json,target/reports/java/cucumber-report.html,target/reports/java/extent-reports/*.html,target/reports/bruno/*.xml

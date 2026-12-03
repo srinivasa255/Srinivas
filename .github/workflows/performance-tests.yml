@@ -94,7 +94,7 @@ jobs:
           fi
 
       - name: Package JMeter HTML dashboard for email
-        if: always() && github.event_name == 'schedule'
+        if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
         run: |
           if [ -d target/performance/html-report ]; then
             cd target/performance
@@ -103,7 +103,7 @@ jobs:
 
       - name: Check daily email configuration
         id: email-config
-        if: always() && github.event_name == 'schedule'
+        if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
         env:
           REPORT_EMAIL_TO: ${{ vars.REPORT_EMAIL_TO }}
           REPORT_EMAIL_FROM: ${{ vars.REPORT_EMAIL_FROM }}
@@ -136,7 +136,7 @@ jobs:
           retention-days: 14
 
       - name: Email daily JMeter report
-        if: always() && github.event_name == 'schedule' && steps.email-config.outputs.enabled == 'true'
+        if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.email-config.outputs.enabled == 'true'
         uses: dawidd6/action-send-mail@v6
         with:
           server_address: ${{ secrets.SMTP_SERVER }}
@@ -146,6 +146,6 @@ jobs:
           password: ${{ secrets.SMTP_PASSWORD }}
           to: ${{ vars.REPORT_EMAIL_TO }}
           from: ${{ vars.REPORT_EMAIL_FROM }}
-          subject: Daily JMeter performance report - ${{ job.status }}
+          subject: ${{ github.event_name == 'schedule' && 'Daily' || 'Test' }} JMeter performance report - ${{ job.status }}
           html_body: file://target/performance/email-report.html
           attachments: ${{ steps.email-config.outputs.attachments }}
