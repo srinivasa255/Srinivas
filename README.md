@@ -184,3 +184,54 @@ This POC does not currently prove persistence against DummyJSON, run production 
 ### Suggested client-facing explanation
 
 > “This POC shows how we can turn API requirements into repeatable smoke and regression checks. Tests share a reusable REST Assured client, validate status and response data, and publish readable results through Extent and CI. The lifecycle example creates a resource, carries the returned ID into later requests, updates it, and reads it back to verify persistence against a stateful test service. The public DummyJSON CRUD examples are simulations, so we distinguish those from the persistent lifecycle test. To productionize the approach, we would connect the same patterns to your approved staging API, validate against your full API contract, and apply your data, secrets, reporting, and CI policies.”
+
+## JMeter API performance demo
+
+The repository includes `jmeter/api-e2e-performance.jmx`, a low-volume JMeter plan that exercises the POC endpoint patterns as one sequential journey:
+
+```text
+POST /auth/login -> extract access token
+GET /auth/me -> send bearer token
+GET /products/search?q=phone
+GET /products?limit=10&select=id,title,price
+GET /posts
+POST /posts/add -> extract generated post ID
+GET /posts/{generatedId}
+PUT /posts/{generatedId}
+GET /posts/{generatedId} -> assert updated title is returned
+DELETE /posts/{generatedId} -> clean up created test data
+```
+
+By default this plan is deliberately small: 1 virtual user and 3 journeys. At most 5 users and 5 loops are available in the manual GitHub Actions workflow. This is a functional performance-baseline demonstration, not a capacity, stress, soak, or production performance test.
+
+### Safe target and interpreting the numbers
+
+The JMeter workflow starts `scripts/performance_demo_api.py` and runs the plan against that stateful API fixture on `127.0.0.1:8089`. The fixture models the endpoint behavior and lets the POST → GET → PUT → GET chain persist and be verified. **Its latency and throughput are measurements of the local Python fixture plus the GitHub runner, not DummyJSON, a customer API, or a production service.** DummyJSON's write operations are simulated and are intentionally not load-tested.
+
+Use the results to verify the plan, assertions, data extraction, report generation, and CI artifact path. They do not establish client-facing SLOs. To measure a customer-owned test/staging system, get written authorization, agree on a safe request rate and test-data cleanup plan, update the plan/fixture for the real API's contract and authentication, and run from an approved load-generator environment. Do not point this plan at public/demo APIs or production systems without explicit authorization.
+
+### Run locally on Windows
+
+Install Apache JMeter 5.6.3 and Java 17+, then open two PowerShell terminals. Start the local stateful API in the first:
+
+```powershell
+py scripts\performance_demo_api.py
+```
+
+In the second terminal, set `$JMeterHome` to your JMeter installation directory, then run:
+
+```powershell
+$JMeterHome = "C:\tools\apache-jmeter-5.6.3"
+New-Item -ItemType Directory -Force target\performance | Out-Null
+& "$JMeterHome\bin\jmeter.bat" "-n" `
+  "-t" "jmeter\api-e2e-performance.jmx" `
+  "-Jhost=127.0.0.1" "-Jport=8089" "-Jusers=1" "-Jloops=3" `
+  -l target\performance\results.jtl `
+  -e -o target\performance\html-report
+```
+
+If `target\performance\html-report` already exists from a previous run, remove that specific generated report directory before using `-o` again. The raw JTL sample data is written to `target\performance\results.jtl`; the interactive HTML dashboard is at `target\performance\html-report\index.html`.
+
+### GitHub Actions performance report
+
+Open **Actions → JMeter API Performance Demo → Run workflow** and choose 1, 2, or 5 users and 1, 3, or 5 complete journeys per user. The workflow also runs weekly on Monday at 11:00 AM IST. It downloads pinned Apache JMeter 5.6.3, starts only the local fixture, runs the plan, adds sample count/error/average/p95/max timings to the Actions run summary, and uploads `jmeter-performance-report` with the HTML dashboard, raw JTL, and fixture log. Artifacts are retained for 14 days. The report shows a row for each endpoint sampler so the E2E flow's steps can be compared individually.
