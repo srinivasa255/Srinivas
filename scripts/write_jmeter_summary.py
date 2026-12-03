@@ -3,6 +3,7 @@
 
 import argparse
 import csv
+import html
 import math
 import os
 from collections import defaultdict
@@ -19,6 +20,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--jtl", required=True, type=Path)
     parser.add_argument("--run-url", required=True)
+    parser.add_argument("--html-output", type=Path)
     args = parser.parse_args()
 
     with args.jtl.open(newline="", encoding="utf-8") as results_file:
@@ -47,6 +49,20 @@ def main():
             f"| {label} | {len(samples)} | {errors} | "
             f"{sum(elapsed) / len(elapsed):.1f} | {percentile(elapsed, 0.95)} | {max(elapsed)} |"
         )
+    table_rows = []
+    for label, samples in sorted(groups.items()):
+        elapsed = [int(sample["elapsed"]) for sample in samples]
+        errors = sum(1 for sample in samples if sample.get("success", "").lower() != "true")
+        table_rows.append(
+            "<tr><td>{}</td><td>{}</td><td>{}</td><td>{:.1f}</td><td>{}</td><td>{}</td></tr>".format(
+                html.escape(label),
+                len(samples),
+                errors,
+                sum(elapsed) / len(elapsed),
+                percentile(elapsed, 0.95),
+                max(elapsed),
+            )
+        )
     errors_total = sum(1 for row in rows if row.get("success", "").lower() != "true")
     lines.extend([
         "",
@@ -61,6 +77,25 @@ def main():
             summary_file.write(summary)
     else:
         print(summary)
+
+    if args.html_output:
+        args.html_output.parent.mkdir(parents=True, exist_ok=True)
+        args.html_output.write_text(
+            "<!doctype html><html><head><meta charset=\"utf-8\">"
+            "<style>body{font:14px Arial,sans-serif;color:#222}table{border-collapse:collapse}"
+            "th,td{border:1px solid #ccc;padding:8px;text-align:left}"
+            "th{background:#263238;color:#fff}.note{color:#8a4b08}</style></head><body>"
+            "<h2>Daily JMeter performance report</h2>"
+            "<p class=\"note\">This run targets the local demo API; results measure the fixture "
+            "and GitHub runner, not DummyJSON or a client/production service.</p>"
+            "<table><thead><tr><th>Sampler</th><th>Samples</th><th>Errors</th>"
+            "<th>Avg (ms)</th><th>p95 (ms)</th><th>Max (ms)</th></tr></thead><tbody>"
+            + "".join(table_rows)
+            + f"</tbody></table><p>Total samples: {len(rows)}; failed samples: {errors_total}.</p>"
+            + f'<p><a href="{html.escape(args.run_url, quote=True)}">Open GitHub Actions run</a></p>'
+            + "</body></html>",
+            encoding="utf-8",
+        )
 
     if errors_total:
         raise SystemExit(f"{errors_total} JMeter samples failed")

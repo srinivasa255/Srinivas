@@ -16,7 +16,7 @@ on:
         options: ["1", "3", "5"]
         default: "3"
   schedule:
-    - cron: '30 5 * * 1'
+    - cron: '30 4 * * *'
 
 permissions:
   contents: read
@@ -81,13 +81,49 @@ jobs:
       - name: Add performance results to workflow summary
         if: always()
         run: |
+          mkdir -p target/performance
           if [ -f target/performance/results.jtl ]; then
             python3 scripts/write_jmeter_summary.py \
               --jtl target/performance/results.jtl \
-              --run-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+              --run-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
+              --html-output target/performance/email-report.html
           else
             echo "## JMeter performance demo" >> "$GITHUB_STEP_SUMMARY"
             echo "No JMeter results were generated; inspect the preceding setup/run steps." >> "$GITHUB_STEP_SUMMARY"
+            printf '%s\n' '<h2>Daily JMeter performance report</h2><p>No JMeter results were generated; inspect the <a href="'"${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"'">GitHub Actions run</a> for setup or execution errors.</p>' > target/performance/email-report.html
+          fi
+
+      - name: Package JMeter HTML dashboard for email
+        if: always() && github.event_name == 'schedule'
+        run: |
+          if [ -d target/performance/html-report ]; then
+            cd target/performance
+            zip -qr jmeter-html-report.zip html-report
+          fi
+
+      - name: Check daily email configuration
+        id: email-config
+        if: always() && github.event_name == 'schedule'
+        env:
+          REPORT_EMAIL_TO: ${{ vars.REPORT_EMAIL_TO }}
+          REPORT_EMAIL_FROM: ${{ secrets.REPORT_EMAIL_FROM }}
+          SMTP_SERVER: ${{ secrets.SMTP_SERVER }}
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+        run: |
+          if [ -n "$REPORT_EMAIL_TO" ] && [ -n "$REPORT_EMAIL_FROM" ] && \
+             [ -n "$SMTP_SERVER" ] && [ -n "$SMTP_USERNAME" ] && [ -n "$SMTP_PASSWORD" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            attachments=""
+            for file in target/performance/jmeter-html-report.zip target/performance/results.jtl; do
+              if [ -f "$file" ]; then
+                attachments="${attachments:+$attachments,}$file"
+              fi
+            done
+            echo "attachments=$attachments" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Email skipped; configure REPORT_EMAIL_TO and SMTP Actions secrets to enable it."
           fi
 
       - name: Upload JMeter HTML dashboard and raw results
@@ -98,3 +134,18 @@ jobs:
           path: target/performance/
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Email daily JMeter report
+        if: always() && github.event_name == 'schedule' && steps.email-config.outputs.enabled == 'true'
+        uses: dawidd6/action-send-mail@v6
+        with:
+          server_address: ${{ secrets.SMTP_SERVER }}
+          server_port: ${{ secrets.SMTP_PORT || '587' }}
+          secure: false
+          username: ${{ secrets.SMTP_USERNAME }}
+          password: ${{ secrets.SMTP_PASSWORD }}
+          to: ${{ vars.REPORT_EMAIL_TO }}
+          from: ${{ secrets.REPORT_EMAIL_FROM }}
+          subject: Daily JMeter performance report - ${{ job.status }}
+          html_body: file://target/performance/email-report.html
+          attachments: ${{ steps.email-config.outputs.attachments }}
