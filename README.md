@@ -35,7 +35,7 @@ Cucumber outputs are written to `target/cucumber-report.*`. Extent reports are g
 
 Examples demonstrate JSON Schema and Hamcrest validation; Java `List`, `Set`, `Map`, `Deque`, streams and lambdas; POJO request serialization and response deserialization; JSON-driven TestNG `DataProvider`; Basic auth against httpbin; and bearer-token authentication through REST Assured's OAuth2 access-token support. DummyJSON does not expose a complete OAuth2 grant/token-issuance flow. `UserLifecycleChainingTest` demonstrates create → retrieve → update → retrieve against a stateful in-memory HTTP test server, avoiding the non-persistence limitation of the public sample API.
 
-REST Assured logs request method/URI and HTTP error responses for diagnosis. Authorization credentials/headers and normal response bodies are not logged.
+The framework's API logger records the HTTP method, path, status, and elapsed time for diagnosis. It omits query strings, headers, and request/response bodies; avoid placing secrets or personal data in URL path segments.
 
 ## How the framework supports efficient delivery
 
@@ -128,3 +128,59 @@ GET /users/101
 Run this example with the regression suite (`mvn clean test -Pregression`); it is not part of the smoke profile. The API state exists only in memory for the test run and is cleared when the test server shuts down.
 
 The separate `PostsApiTest` examples call DummyJSON: `POST /posts/add` sends `title`, `body`, and `userId`, then validates the returned `id` and `title`; `PUT /posts/1` sends a changed `title` and validates the returned post. DummyJSON simulates these writes and does not persist them, so a later GET is not evidence that the update was saved. The stateful POST → GET → PUT → GET persistence check is provided by `UserLifecycleChainingTest` instead.
+
+## Client demo runbook
+
+This is a working API-automation POC, not a claim that the framework has been production-certified. The existing choices are appropriate for demonstrating reusable automation: REST Assured performs HTTP calls, TestNG runs and groups tests, Cucumber expresses business-readable scenarios, Bruno offers a second client, MockWebServer provides a deterministic stateful lifecycle, and Extent/Allure plus GitHub Actions expose results. For a real client rollout, replace the public demo endpoints with an authorized client-owned test environment and add that API's contract, data, and security rules.
+
+### Suggested 5-10 minute walkthrough
+
+1. **Explain the test layers.** Show `RestClient`, `SpecFactory`, `Routes`, configuration, and the product response schema. Point out that test cases reuse common request setup rather than each building their own HTTP client.
+2. **Run fast feedback.** Run `mvn clean test -Psmoke`. The suite covers login/profile, product search, post listing, and response-schema/body validation.
+3. **Show one real chained lifecycle.** In `UserLifecycleChainingTest`, create a user with POST, take the generated `id` from the response, GET that resource, update its `role` with PUT, and GET again to prove the in-memory service retained the update. The generated ID is dynamic; `101` is only an illustrative value.
+4. **Show a controlled negative case.** Run `mvn clean test -Pregression "-Dcucumber.filter.tags=@auth"` to execute the authentication-tagged Cucumber scenarios. The suite expects invalid credentials and a profile request without a token to be rejected. These are expected negative tests, so a correct rejection is reported as a pass.
+5. **Show diagnosis and reports.** Open `target/extent-reports/testng.html` and, after regression, `target/extent-reports/cucumber.html`. The TestNG report includes test outcomes and safe API-call metadata (method, path, status, elapsed time); request/response bodies, headers, and query strings are not added by the framework's API logger.
+6. **Show CI evidence.** Open the latest run in the repository's Actions tab. Its job summaries show JUnit test totals and link to that run's downloadable artifacts. Download and unzip `java-test-reports` to open the Extent HTML locally; `allure-report` and `bruno-junit-report` are separate artifacts.
+
+The local API-call log intentionally omits query strings, headers, and bodies to avoid exposing tokens or personal data in a demo report. The API path is logged, so avoid putting secrets or personal data in URL path segments. For a client implementation, also configure application-level redaction and retention policies before storing reports.
+
+### API contract and controlled failure examples
+
+`src/test/resources/contracts/dummyjson-openapi.yaml` documents the product-list operation and references `src/test/resources/schemas/products-schema.json`. `ResponseBodyValidationTest` calls `GET /products`, checks status and content type, then validates the returned JSON against that referenced schema. This demonstrates response-shape contract checking; it is not a full OpenAPI request/response validator or a substitute for generating tests from the client's complete OpenAPI definition.
+
+The authentication feature contains two intentional negative cases: bad login credentials and an unauthenticated profile request. For a demo, explain the expected 400/401 response, then show that an unexpected status or response shape fails the assertion and appears as a failure in the test report. Do not introduce a broken assertion or modify a shared endpoint during a client presentation just to manufacture a red test.
+
+### Configure a client-owned environment
+
+`ConfigManager` resolves values in this order: Java system property, environment variable, then `src/test/resources/config.properties`. Environment names are the property names uppercased with dots converted to underscores. For example, `target.app.base.url` maps to `TARGET_APP_BASE_URL`.
+
+PowerShell local example:
+
+```powershell
+$env:TARGET_APP_BASE_URL = "https://api.qa.example.com"
+$env:TARGET_APP_USERNAME = "demo-user"
+$env:TARGET_APP_PASSWORD = "use-a-local-secret-value"
+$env:TEST_ENVIRONMENT = "qa"
+mvn clean test -Psmoke
+```
+
+Alternatively, pass system properties to Maven with `-Dtarget.app.base.url=...`, `-Dtarget.app.username=...`, and `-Dtarget.app.password=...`. Do not commit real credentials, production tokens, or customer data. The checked-in `emilys` account is a public DummyJSON demo account, not a client credential.
+
+For GitHub Actions, configure repository variable `TARGET_APP_BASE_URL`, `TARGET_APP_USERNAME`, and `TEST_ENVIRONMENT`, plus repository secret `TARGET_APP_PASSWORD`. Defaults retain the public DummyJSON demo. The Bruno examples still target DummyJSON and are not switched by these Java environment variables. Before pointing this POC at a client system, obtain authorization, use a dedicated non-production test account, and ensure the test data is safe to create and modify.
+
+### POC capability and production-readiness boundary
+
+| Area | Demonstrated now | Needed for a client production rollout |
+|---|---|---|
+| API flows | Authentication, catalog reads, simulated DummyJSON post writes, and a stateful in-memory POST → GET → PUT → GET lifecycle | Execute lifecycle tests against an authorized client staging API and define cleanup/unique test-data strategy |
+| Validation | Status/body assertions, Hamcrest checks, JSON Schema validation, and an OpenAPI-described product response | Validate the full OpenAPI contract, including request bodies, headers, error responses, and compatibility policy |
+| Reuse and data | Shared REST client/specs, POJOs, Cucumber, JSON test data, Java collections and streams | Agree naming, ownership, fixtures, and business acceptance criteria with the client team |
+| Diagnostics | Extent/Allure, Surefire/Cucumber/Bruno JUnit output, safe method/path/status/timing telemetry | Add client-approved trace/correlation IDs and redaction rules; establish report access and retention |
+| CI/CD | GitHub Actions for PR smoke checks, scheduled/push regression, Bruno, artifacts, and optional daily email | Connect to the client's source-control organization, secrets policy, approvals, notifications, and deployment gates |
+| Non-functional quality | Functional/API examples only | Add agreed performance, reliability, accessibility/security, and cross-environment checks where in scope |
+
+This POC does not currently prove persistence against DummyJSON, run production traffic, perform load testing, fully validate the OpenAPI document, or provide a permanent public report URL. GitHub Actions artifacts are downloadable and retained for a limited period; they are not a hosted Extent dashboard. Schedule and recipient email delivery also depend on the repository's SMTP secrets being configured.
+
+### Suggested client-facing explanation
+
+> “This POC shows how we can turn API requirements into repeatable smoke and regression checks. Tests share a reusable REST Assured client, validate status and response data, and publish readable results through Extent and CI. The lifecycle example creates a resource, carries the returned ID into later requests, updates it, and reads it back to verify persistence against a stateful test service. The public DummyJSON CRUD examples are simulations, so we distinguish those from the persistent lifecycle test. To productionize the approach, we would connect the same patterns to your approved staging API, validate against your full API contract, and apply your data, secrets, reporting, and CI policies.”

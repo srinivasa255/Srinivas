@@ -13,6 +13,11 @@ on:
 jobs:
   api-tests:
     runs-on: ubuntu-latest
+    env:
+      TARGET_APP_BASE_URL: ${{ vars.TARGET_APP_BASE_URL || 'https://dummyjson.com' }}
+      TARGET_APP_USERNAME: ${{ vars.TARGET_APP_USERNAME || 'emilys' }}
+      TARGET_APP_PASSWORD: ${{ secrets.TARGET_APP_PASSWORD }}
+      TEST_ENVIRONMENT: ${{ vars.TEST_ENVIRONMENT || 'demo' }}
 
     steps:
       - name: Checkout repository
@@ -33,6 +38,16 @@ jobs:
             mvn clean test -Pregression
           fi
         continue-on-error: false
+
+      - name: Add Java test summary
+        if: always()
+        run: >-
+          python3 scripts/write_github_summary.py
+          --title "Java API"
+          --report "target/surefire-reports/TEST-*.xml"
+          --run-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          --artifact java-test-reports
+          --artifact allure-report
 
       - name: Generate Allure HTML Report
         if: always()
@@ -96,6 +111,16 @@ jobs:
             target/bruno-bru-results.xml
           if-no-files-found: ignore
           retention-days: 14
+
+      - name: Add Bruno test summary
+        if: always()
+        run: >-
+          python3 scripts/write_github_summary.py
+          --title "Bruno API"
+          --report "target/bruno-results.xml"
+          --report "target/bruno-bru-results.xml"
+          --run-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          --artifact bruno-junit-report
 
   daily-email-report:
     if: always() && github.event_name == 'schedule' && github.event.schedule == '30 4 * * *'

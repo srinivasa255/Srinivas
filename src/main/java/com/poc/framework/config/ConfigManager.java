@@ -2,6 +2,7 @@ package com.poc.framework.config;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Locale;
 import java.util.Properties;
 
 public final class ConfigManager {
@@ -22,6 +23,20 @@ public final class ConfigManager {
     private ConfigManager() {}
 
     public static String get(String key) {
-        return System.getProperty(key, PROPERTIES.getProperty(key));
+        String systemProperty = System.getProperty(key);
+        if (systemProperty != null) {
+            return systemProperty;
+        }
+
+        String environmentValue = System.getenv(toEnvironmentKey(key));
+        if (environmentValue != null && !environmentValue.isBlank()) {
+            return environmentValue;
+        }
+
+        return PROPERTIES.getProperty(key);
+    }
+
+    private static String toEnvironmentKey(String key) {
+        return key.replaceAll("[^A-Za-z0-9]+", "_").toUpperCase(Locale.ROOT);
     }
 }

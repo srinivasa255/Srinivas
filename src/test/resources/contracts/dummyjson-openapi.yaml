@@ -1,0 +1,35 @@
+openapi: 3.0.3
+info:
+  title: DummyJSON Products API contract used by the POC
+  version: 1.0.0
+  description: >
+    Demo contract for the product-list response. The referenced JSON Schema is
+    used by the REST Assured response-validation test.
+servers:
+  - url: https://dummyjson.com
+paths:
+  /products:
+    get:
+      summary: List products
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+        - name: select
+          in: query
+          required: false
+          schema:
+            type: string
+          example: id,title,price
+      responses:
+        "200":
+          description: A page of products with paging metadata
+          content:
+            application/json:
+              schema:
+                $ref: ../schemas/products-schema.json
+        "4XX":
+          description: The request was invalid or could not be served

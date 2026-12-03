@@ -5,6 +5,9 @@ import com.aventstack.extentreports.ExtentTest;
 import com.aventstack.extentreports.Status;
 import com.aventstack.extentreports.reporter.ExtentSparkReporter;
 import com.aventstack.extentreports.reporter.configuration.Theme;
+import com.poc.framework.config.ConfigManager;
+import com.poc.framework.reporting.ApiCallContext;
+import com.poc.framework.reporting.ApiCallContext.ApiCall;
 import org.testng.IExecutionListener;
 import org.testng.ITestListener;
 import org.testng.ITestResult;
@@ -30,6 +33,8 @@ public class ExtentTestNgListener implements ITestListener, IExecutionListener {
             extent.setSystemInfo("Framework", "REST Assured / TestNG");
             extent.setSystemInfo("Java Version", System.getProperty("java.version"));
             extent.setSystemInfo("Operating System", System.getProperty("os.name"));
+            extent.setSystemInfo("Environment", valueOrDefault(
+                    ConfigManager.get("test.environment"), "demo"));
         } catch (Exception exception) {
             throw new IllegalStateException("Could not initialize the TestNG Extent report", exception);
         }
@@ -37,6 +42,7 @@ public class ExtentTestNgListener implements ITestListener, IExecutionListener {
 
     @Override
     public void onTestStart(ITestResult result) {
+        ApiCallContext.drain();
         String testName = result.getMethod().getDescription();
         if (testName == null || testName.isBlank()) {
             testName = result.getMethod().getMethodName();
@@ -47,19 +53,24 @@ public class ExtentTestNgListener implements ITestListener, IExecutionListener {
 
     @Override
     public void onTestSuccess(ITestResult result) {
-        testFor(result).log(Status.PASS, "Test passed");
+        ExtentTest test = testFor(result);
+        logApiCalls(test);
+        test.log(Status.PASS, "Test passed");
         CURRENT_TEST.remove();
     }
 
     @Override
     public void onTestFailure(ITestResult result) {
-        testFor(result).log(Status.FAIL, result.getThrowable());
+        ExtentTest test = testFor(result);
+        logApiCalls(test);
+        test.log(Status.FAIL, result.getThrowable());
         CURRENT_TEST.remove();
     }
 
     @Override
     public void onTestSkipped(ITestResult result) {
         testFor(result).log(Status.SKIP, result.getThrowable());
+        ApiCallContext.drain();
         CURRENT_TEST.remove();
     }
 
@@ -81,5 +92,17 @@ public class ExtentTestNgListener implements ITestListener, IExecutionListener {
             CURRENT_TEST.set(test);
         }
         return test;
+    }
+
+    private void logApiCalls(ExtentTest test) {
+        for (ApiCall call : ApiCallContext.drain()) {
+            test.info(String.format(
+                    "API %s %s -> HTTP %d (%d ms)",
+                    call.method(), call.path(), call.statusCode(), call.durationMillis()));
+        }
+    }
+
+    private String valueOrDefault(String value, String defaultValue) {
+        return value == null || value.isBlank() ? defaultValue : value;
     }
 }

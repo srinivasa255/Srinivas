@@ -20,7 +20,7 @@ public final class RestClient {
         if (pathParams != null && !pathParams.isEmpty()) {
             req.pathParams(pathParams);
         }
-        return req.when().get(endpoint).then().log().ifError().extract().response();
+        return req.when().get(endpoint).then().extract().response();
     }
 
     public static Response getWithQuery(RequestSpecification spec, String endpoint, Map<String, Object> queryParams) {
@@ -28,7 +28,7 @@ public final class RestClient {
         if (queryParams != null && !queryParams.isEmpty()) {
             req.queryParams(queryParams);
         }
-        return req.when().get(endpoint).then().log().ifError().extract().response();
+        return req.when().get(endpoint).then().extract().response();
     }
 
     public static Response post(String endpoint, Object body) {
@@ -42,7 +42,6 @@ public final class RestClient {
                 .when()
                 .post(endpoint)
                 .then()
-                .log().ifError()
                 .extract()
                 .response();
     }
@@ -55,7 +54,6 @@ public final class RestClient {
                 .when()
                 .put(endpoint)
                 .then()
-                .log().ifError()
                 .extract()
                 .response();
     }
@@ -69,7 +67,6 @@ public final class RestClient {
                 .when()
                 .put(endpoint)
                 .then()
-                .log().ifError()
                 .extract()
                 .response();
     }
@@ -82,7 +79,6 @@ public final class RestClient {
                 .when()
                 .delete(endpoint)
                 .then()
-                .log().ifError()
                 .extract()
                 .response();
     }
@@ -94,7 +90,6 @@ public final class RestClient {
                 .when()
                 .delete(endpoint)
                 .then()
-                .log().ifError()
                 .extract()
                 .response();
     }

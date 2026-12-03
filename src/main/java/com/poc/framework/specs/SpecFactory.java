@@ -1,7 +1,7 @@
 package com.poc.framework.specs;
 
 import com.poc.framework.config.ConfigManager;
-import io.qameta.allure.restassured.AllureRestAssured;
+import com.poc.framework.client.SafeApiLoggingFilter;
 import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.builder.ResponseSpecBuilder;
 import io.restassured.filter.log.LogDetail;
@@ -22,9 +22,7 @@ public final class SpecFactory {
                 .setBaseUri(baseUri)
                 .setContentType(ContentType.JSON)
                 .setAccept(ContentType.JSON)
-                .addFilter(new AllureRestAssured())
-                .log(LogDetail.METHOD)
-                .log(LogDetail.URI)
+                .addFilter(new SafeApiLoggingFilter())
                 .build();
     }
 
@@ -48,9 +46,7 @@ public final class SpecFactory {
                 .setContentType(ContentType.JSON)
                 .setAccept(ContentType.JSON)
                 .setAuth(RestAssured.oauth2(accessToken))
-                .addFilter(new AllureRestAssured())
-                .log(LogDetail.METHOD)
-                .log(LogDetail.URI)
+                .addFilter(new SafeApiLoggingFilter())
                 .build();
     }
 
@@ -58,9 +54,7 @@ public final class SpecFactory {
         return new RequestSpecBuilder()
                 .setBaseUri(baseUri)
                 .setAuth(RestAssured.preemptive().basic(username, password))
-                .addFilter(new AllureRestAssured())
-                .log(LogDetail.METHOD)
-                .log(LogDetail.URI)
+                .addFilter(new SafeApiLoggingFilter())
                 .build();
     }
 

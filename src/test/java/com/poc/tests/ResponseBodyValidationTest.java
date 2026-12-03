@@ -48,8 +48,8 @@ public class ResponseBodyValidationTest {
         appSpec = SpecFactory.getRequestSpec(ConfigManager.get("target.app.base.url"));
     }
 
-    @Test(groups = {"smoke", "regression"}, description = "Validate product response contract and process JSON with Java collections")
-    @Description("Demonstrates JSON schema validation, List, Set, Map, Deque, lambda and stream assertions.")
+    @Test(groups = {"smoke", "regression"}, description = "Validate the OpenAPI-linked product response contract")
+    @Description("Validates GET /products against the schema referenced by the OpenAPI contract, then demonstrates Java collections, lambdas and streams.")
     public void validatesProductResponseWithCollectionsStreamsAndHamcrest() {
         Map<String, Object> queryParams = new LinkedHashMap<>();
         queryParams.put("limit", 10);

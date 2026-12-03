@@ -1,8 +1,0 @@
-name: local
-variables:
-  - name: baseUrl
-    value: https://dummyjson.com
-  - name: username
-    value: emilys
-  - name: password
-    value: emilyspass
