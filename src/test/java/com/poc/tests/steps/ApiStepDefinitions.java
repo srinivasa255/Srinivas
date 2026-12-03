@@ -54,6 +54,17 @@ public class ApiStepDefinitions {
         response = RestClient.get(authenticatedSpec, Routes.APP_ME, Map.of());
     }
 
+    @When("I request the profile without a token")
+    public void requestProfileWithoutToken() {
+        response = RestClient.get(appSpec, Routes.APP_ME, Map.of());
+    }
+
+    @When("I sign in with invalid credentials")
+    public void signInWithInvalidCredentials() {
+        response = RestClient.post(appSpec, Routes.APP_LOGIN,
+                new AuthRequest("invalid-user", "invalid-password"));
+    }
+
     @When("I search products for {string}")
     public void searchProducts(String query) {
         response = RestClient.getWithQuery(
@@ -80,6 +91,13 @@ public class ApiStepDefinitions {
                 Map.of("id", postId), Map.of("title", "Updated by Cucumber"));
     }
 
+    @When("I update post {int} with field {string} set to {string}")
+    public void updatePostField(int postId, String field, String value) {
+        Object typedValue = field.equals("userId") ? Integer.parseInt(value) : value;
+        response = RestClient.put(appSpec, Routes.APP_POST_BY_ID,
+                Map.of("id", postId), Map.of(field, typedValue));
+    }
+
     @When("I delete post {int}")
     public void deletePost(int postId) {
         response = RestClient.delete(appSpec, Routes.APP_POST_BY_ID, Map.of("id", postId));
@@ -93,6 +111,11 @@ public class ApiStepDefinitions {
     @Then("the response JSON field {string} equals {string}")
     public void responseJsonFieldEquals(String field, String expected) {
         assertThat(response.jsonPath().getString(field), equalTo(expected));
+    }
+
+    @Then("the response header {string} contains {string}")
+    public void responseHeaderContains(String header, String expected) {
+        assertThat(response.getHeader(header), org.hamcrest.Matchers.containsString(expected));
     }
 
     @Then("the response JSON field {string} is greater than {int}")

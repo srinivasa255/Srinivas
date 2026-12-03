@@ -1,6 +1,6 @@
 # REST Assured API Automation POC
 
-A Java 17+, Maven, TestNG, Cucumber and REST Assured API automation framework. It includes response contract/body validation, Hamcrest matchers, Java collections/streams/lambdas, two Bruno collection formats, GitHub Actions CI and Allure/Cucumber reports.
+A Java 17+, Maven, TestNG, Cucumber and REST Assured API automation framework. It includes response contract/body validation, Hamcrest matchers, Java collections/streams/lambdas, JSON-backed data providers, auth examples, two Bruno collection formats, GitHub Actions CI, and Allure/Extent reports.
 
 ## Live API examples
 
@@ -10,6 +10,7 @@ The default test suite uses [DummyJSON](https://dummyjson.com/docs), a public sa
 - Search the product catalog.
 - List posts and exercise create, update and delete responses.
 - Run the same auth, product and posts flows from Gherkin feature files with Cucumber and TestNG.
+- Update selected post fields from a Cucumber Scenario Outline and Examples table.
 
 **Important:** DummyJSON's create, update and delete endpoints simulate writes. They return example responses but do not persist changes. This makes them useful for a public POC, not a substitute for testing persisted CRUD against an owned staging API. The previous Restful Booker test is retained as `BookingE2ETest`, but is intentionally omitted from the default suite because that public host has returned `418 I'm a Teapot` in this environment.
 
@@ -33,7 +34,11 @@ Run only selected Cucumber features with tags:
 mvn test -Dcucumber.filter.tags="@auth"
 ```
 
-Cucumber HTML, JSON and JUnit reports are written under `target/cucumber-report.*`. The Java tests also demonstrate typed `List`, `Set`, `Map` and `Deque` processing, streams/lambdas, a JSON Schema assertion and Hamcrest validations of response status, headers, fields and collection contents.
+Cucumber HTML, JSON and JUnit reports are written under `target/cucumber-report.*`. Extent reports are generated at `target/extent-reports/testng.html` and `target/extent-reports/cucumber.html`, including TestNG statuses and detailed Cucumber scenarios. REST Assured logs request method/URI and HTTP error responses for diagnosis without logging credentials or authorization headers.
+
+Java examples include JSON Schema and Hamcrest assertions; `List`, `Set`, `Map`, `Deque`, streams and lambdas; POJO request serialization and profile deserialization; JSON-driven TestNG `DataProvider` cases; Basic authentication against httpbin; and bearer-token/OAuth2-style authentication with DummyJSON. The OAuth2 example demonstrates use of a supplied access token; the public sample API does not provide a complete OAuth2 authorization/token-issuance flow.
+
+The posts Scenario Outline updates different fields and typed values from its Examples table. Authentication scenarios include invalid-login and unauthenticated responses. DummyJSON simulates writes and does not persist them, so a true persistent create/retrieve/update chain must target an owned staging API; these sample write responses do not represent database state.
 
 The sample API base URL can be overridden without editing files:
 
@@ -69,7 +74,7 @@ Both collections include login, authenticated profile, product search, list post
 
 `.github/workflows/api-tests.yml` runs two independent jobs for pushes and pull requests to `main`/`master`, on an hourly schedule (`0 * * * *`), and for manual dispatch. GitHub scheduled workflows run from the repository's default branch; the first scheduled run can be delayed by GitHub during periods of high load.
 
-- **Maven / TestNG:** runs the Java API suite on JDK 17, generates an Allure report, and uploads it as an artifact.
+- **Maven / TestNG / Cucumber:** runs the Java API suite on JDK 17, generates Allure and Extent reports, and uploads test result artifacts.
 - **Bruno:** runs both collection formats using the Bruno CLI on Node.js 22 and uploads their JUnit reports.
 - The additional daily schedule (`30 4 * * *`) runs at **10:00 AM India Standard Time**. It creates a consolidated email report listing each Java/TestNG, Cucumber and Bruno case with pass/fail/skipped status and failure details, and attaches the underlying reports.
 
@@ -83,8 +88,11 @@ Find reports under the completed workflow's **Artifacts** section. If you change
 src/main/java/com/poc/framework/       Reusable client, configuration, routes, models and specs
 src/test/java/com/poc/tests/           TestNG API tests
 src/test/java/com/poc/tests/steps/     Cucumber step definitions
+src/test/java/com/poc/tests/reporting/ TestNG Extent report listener
+src/test/java/com/poc/tests/models/    Response POJOs for deserialization
 src/test/resources/features/           Authentication, product and posts Gherkin scenarios
-src/test/resources/                    Test configuration and JSON schemas
+src/test/resources/data/               JSON-driven TestNG data-provider cases
+src/test/resources/                    Test configuration, JSON schemas and Extent settings
 scripts/                               Daily test-result email report generator
 bruno/dummyjson-poc/                   Bruno collection and local environment
 bruno/dummyjson-poc-bru/               Equivalent Bruno .bru collection and environment

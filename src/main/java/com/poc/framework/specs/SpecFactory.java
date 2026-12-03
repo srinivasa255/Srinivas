@@ -6,6 +6,7 @@ import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.builder.ResponseSpecBuilder;
 import io.restassured.filter.log.LogDetail;
 import io.restassured.http.ContentType;
+import io.restassured.RestAssured;
 import io.restassured.specification.RequestSpecification;
 import io.restassured.specification.ResponseSpecification;
 
@@ -38,6 +39,28 @@ public final class SpecFactory {
         return new RequestSpecBuilder()
                 .addRequestSpecification(getRequestSpec(baseUri))
                 .addHeader("Authorization", "Bearer " + bearerToken)
+                .build();
+    }
+
+    public static RequestSpecification getOAuth2Spec(String baseUri, String accessToken) {
+        return new RequestSpecBuilder()
+                .setBaseUri(baseUri)
+                .setContentType(ContentType.JSON)
+                .setAccept(ContentType.JSON)
+                .setAuth(RestAssured.oauth2(accessToken))
+                .addFilter(new AllureRestAssured())
+                .log(LogDetail.METHOD)
+                .log(LogDetail.URI)
+                .build();
+    }
+
+    public static RequestSpecification getBasicAuthSpec(String baseUri, String username, String password) {
+        return new RequestSpecBuilder()
+                .setBaseUri(baseUri)
+                .setAuth(RestAssured.preemptive().basic(username, password))
+                .addFilter(new AllureRestAssured())
+                .log(LogDetail.METHOD)
+                .log(LogDetail.URI)
                 .build();
     }
 

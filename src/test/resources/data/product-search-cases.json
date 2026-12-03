@@ -1,0 +1,14 @@
+[
+  {
+    "query": "phone",
+    "minimumResults": 1
+  },
+  {
+    "query": "laptop",
+    "minimumResults": 1
+  },
+  {
+    "query": "fragrance",
+    "minimumResults": 1
+  }
+]

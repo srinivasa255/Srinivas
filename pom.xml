@@ -19,6 +19,8 @@
         <aspectj.version>1.9.23</aspectj.version>
         <cucumber.version>7.20.1</cucumber.version>
         <hamcrest.version>3.0</hamcrest.version>
+        <extentreports.version>5.1.2</extentreports.version>
+        <extentreports-cucumber.version>1.14.0</extentreports-cucumber.version>
     </properties>
 
     <dependencies>
@@ -82,6 +84,19 @@
             <groupId>org.hamcrest</groupId>
             <artifactId>hamcrest</artifactId>
             <version>${hamcrest.version}</version>
+            <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>com.aventstack</groupId>
+            <artifactId>extentreports</artifactId>
+            <version>${extentreports.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>tech.grasshopper</groupId>
+            <artifactId>extentreports-cucumber7-adapter</artifactId>
+            <version>${extentreports-cucumber.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>

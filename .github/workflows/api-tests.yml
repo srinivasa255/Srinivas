@@ -51,6 +51,7 @@ jobs:
             target/cucumber-report.json
             target/cucumber-report.html
             target/cucumber-report.xml
+            target/extent-reports/
           if-no-files-found: warn
           retention-days: 14
 
@@ -151,4 +152,4 @@ jobs:
           from: ${{ env.REPORT_EMAIL_FROM }}
           subject: Daily API test report - ${{ needs.api-tests.result }} / ${{ needs.bruno-tests.result }}
           html_body: file://target/email-report.html
-          attachments: target/reports/java/surefire-reports/*.xml,target/reports/java/cucumber-report.json,target/reports/java/cucumber-report.html,target/reports/bruno/*.xml
+          attachments: target/reports/java/surefire-reports/*.xml,target/reports/java/cucumber-report.json,target/reports/java/cucumber-report.html,target/reports/java/extent-reports/*.html,target/reports/bruno/*.xml
