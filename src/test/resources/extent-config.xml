@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<extentreports>
+    <configuration>
+        <theme>dark</theme>
+        <encoding>UTF-8</encoding>
+        <protocol>https</protocol>
+        <timelineEnabled>true</timelineEnabled>
+        <documentTitle>REST Assured Cucumber Results</documentTitle>
+        <reportName>API Automation - Cucumber</reportName>
+    </configuration>
+</extentreports>

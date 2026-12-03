@@ -1,0 +1,27 @@
+meta {
+  name: Update simulated post
+  type: http
+  seq: 6
+}
+
+put {
+  url: {{baseUrl}}/posts/1
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "title": "Updated API automation POC"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.id: eq 1
+  res.body.title: eq Updated API automation POC
+}

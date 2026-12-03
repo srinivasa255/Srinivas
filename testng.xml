@@ -1,0 +1,18 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="REST Assured POC Suite" verbose="1">
+    <listeners>
+        <listener class-name="io.qameta.allure.testng.AllureTestNg"/>
+        <listener class-name="com.poc.tests.reporting.ExtentTestNgListener"/>
+    </listeners>
+    <test name="API Smoke, CRUD &amp; App Backend Tests">
+        <classes>
+            <class name="com.poc.tests.MobileWebBackendApiTest"/>
+            <class name="com.poc.tests.PostsApiTest"/>
+            <class name="com.poc.tests.ResponseBodyValidationTest"/>
+            <class name="com.poc.tests.AuthenticationModesTest"/>
+            <class name="com.poc.tests.DataDrivenProductSearchTest"/>
+            <class name="com.poc.tests.UserLifecycleChainingTest"/>
+            <class name="com.poc.tests.CucumberTestRunner"/>
+        </classes>
+    </test>
+</suite>

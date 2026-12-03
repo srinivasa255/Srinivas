@@ -1,0 +1,7 @@
+target/
+.allure/
+.idea/
+.idea/workspace.xml
+*.iml
+.env
+*.log

@@ -1,0 +1,33 @@
+info:
+  name: Update simulated post
+  type: http
+  seq: 6
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/posts/1"
+  body:
+    type: json
+    data: |-
+      {
+        "title": "Updated API automation POC"
+      }
+  auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.id
+      operator: eq
+      value: "1"
+    - expression: res.body.title
+      operator: eq
+      value: Updated API automation POC
+
+settings:
+  encodeUrl: true
+  timeout: 10000
+  followRedirects: true
+  maxRedirects: 5
