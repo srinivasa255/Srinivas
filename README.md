@@ -76,3 +76,55 @@ bruno/                                 YAML and .bru collections
 scripts/                               Daily test-result report generator
 .github/workflows/api-tests.yml        CI, schedules, reports and email
 ```
+
+## End-to-end API lifecycle example
+
+`UserLifecycleChainingTest` shows how an API test can carry data from one request into the next. It runs against a stateful in-memory API provided by MockWebServer, so the example demonstrates real persistence during the test without relying on a public demo API that may simulate writes.
+
+The test starts with `POST /users`, sending this JSON:
+
+```json
+{
+  "name": "Srinivas",
+  "role": "qa"
+}
+```
+
+The API responds with HTTP `201 Created` and a generated `id`:
+
+```json
+{
+  "name": "Srinivas",
+  "role": "qa",
+  "id": 101
+}
+```
+
+The test extracts `id` from that POST response and uses it in `GET /users/101`. It checks for HTTP `200 OK` and confirms the returned `name` is `Srinivas`. This is request chaining: the next endpoint is built with the ID returned by the previous endpoint, rather than a hard-coded ID.
+
+Next, the test sends `PUT /users/101` with:
+
+```json
+{
+  "role": "senior-qa"
+}
+```
+
+The PUT response is checked for HTTP `200 OK` and the updated `role`. The test then makes another `GET /users/101` and verifies that the response still contains `"role": "senior-qa"`. This final GET proves the update was retained by the stateful test API, rather than only echoed in an update response.
+
+In short, the full sequence is:
+
+```text
+POST /users
+  -> response: 201, id=101, name="Srinivas", role="qa"
+GET /users/101
+  -> response: 200, name="Srinivas"
+PUT /users/101 with {"role":"senior-qa"}
+  -> response: 200, role="senior-qa"
+GET /users/101
+  -> response: 200, role="senior-qa" (confirms the update persisted)
+```
+
+Run this example with the regression suite (`mvn clean test -Pregression`); it is not part of the smoke profile. The API state exists only in memory for the test run and is cleared when the test server shuts down.
+
+The separate `PostsApiTest` examples call DummyJSON: `POST /posts/add` sends `title`, `body`, and `userId`, then validates the returned `id` and `title`; `PUT /posts/1` sends a changed `title` and validates the returned post. DummyJSON simulates these writes and does not persist them, so a later GET is not evidence that the update was saved. The stateful POST → GET → PUT → GET persistence check is provided by `UserLifecycleChainingTest` instead.
