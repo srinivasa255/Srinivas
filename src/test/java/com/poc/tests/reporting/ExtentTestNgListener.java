@@ -43,19 +43,19 @@ public class ExtentTestNgListener implements ITestListener, IExecutionListener {
 
     @Override
     public void onTestSuccess(ITestResult result) {
-        CURRENT_TEST.get().log(Status.PASS, "Test passed");
+        testFor(result).log(Status.PASS, "Test passed");
         CURRENT_TEST.remove();
     }
 
     @Override
     public void onTestFailure(ITestResult result) {
-        CURRENT_TEST.get().log(Status.FAIL, result.getThrowable());
+        testFor(result).log(Status.FAIL, result.getThrowable());
         CURRENT_TEST.remove();
     }
 
     @Override
     public void onTestSkipped(ITestResult result) {
-        CURRENT_TEST.get().log(Status.SKIP, result.getThrowable());
+        testFor(result).log(Status.SKIP, result.getThrowable());
         CURRENT_TEST.remove();
     }
 
@@ -64,5 +64,18 @@ public class ExtentTestNgListener implements ITestListener, IExecutionListener {
         if (extent != null) {
             extent.flush();
         }
+    }
+
+    private ExtentTest testFor(ITestResult result) {
+        ExtentTest test = CURRENT_TEST.get();
+        if (test == null) {
+            String name = result.getMethod().getDescription();
+            if (name == null || name.isBlank()) {
+                name = result.getMethod().getMethodName();
+            }
+            test = extent.createTest(name).assignCategory(result.getTestClass().getName());
+            CURRENT_TEST.set(test);
+        }
+        return test;
     }
 }

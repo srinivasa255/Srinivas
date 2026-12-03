@@ -11,6 +11,7 @@
             <class name="com.poc.tests.ResponseBodyValidationTest"/>
             <class name="com.poc.tests.AuthenticationModesTest"/>
             <class name="com.poc.tests.DataDrivenProductSearchTest"/>
+            <class name="com.poc.tests.UserLifecycleChainingTest"/>
             <class name="com.poc.tests.CucumberTestRunner"/>
         </classes>
     </test>

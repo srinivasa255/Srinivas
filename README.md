@@ -1,18 +1,12 @@
-# REST Assured API Automation POC
+# REST Assured API Automation Framework
 
-A Java 17+, Maven, TestNG, Cucumber and REST Assured API automation framework. It includes response contract/body validation, Hamcrest matchers, Java collections/streams/lambdas, JSON-backed data providers, auth examples, two Bruno collection formats, GitHub Actions CI, and Allure/Extent reports.
+Java 17+, Maven, TestNG, Cucumber and REST Assured examples for API automation. The project includes schema/body validation, Hamcrest assertions, JSON data providers, auth patterns, request/response logging, Allure and Extent reports, and Bruno collections.
 
 ## Live API examples
 
-The default test suite uses [DummyJSON](https://dummyjson.com/docs), a public sample API:
+Most examples use [DummyJSON](https://dummyjson.com/docs): login and bearer-token profile retrieval, product search, and simulated post CRUD. The posts feature includes a Scenario Outline to update different fields and typed values from an Examples table. Authentication features cover invalid credentials and requests without a token.
 
-- Login and fetch the authenticated user profile with a bearer token.
-- Search the product catalog.
-- List posts and exercise create, update and delete responses.
-- Run the same auth, product and posts flows from Gherkin feature files with Cucumber and TestNG.
-- Update selected post fields from a Cucumber Scenario Outline and Examples table.
-
-**Important:** DummyJSON's create, update and delete endpoints simulate writes. They return example responses but do not persist changes. This makes them useful for a public POC, not a substitute for testing persisted CRUD against an owned staging API. The previous Restful Booker test is retained as `BookingE2ETest`, but is intentionally omitted from the default suite because that public host has returned `418 I'm a Teapot` in this environment.
+DummyJSON simulates create, update and delete responses; it does not persist them. The 418-prone Restful Booker test remains outside the default suite. A real persistent flow should use an owned staging API.
 
 ## Run locally
 
@@ -22,88 +16,46 @@ Prerequisites: Java 17+ and Maven 3.8+.
 mvn clean test
 ```
 
-The active TestNG suite is `testng.xml`. To generate and open the Allure report:
-
-```bash
-mvn allure:serve
-```
-
-Run only selected Cucumber features with tags:
+The active TestNG suite is `testng.xml`. Run only tagged Cucumber scenarios with:
 
 ```bash
 mvn test -Dcucumber.filter.tags="@auth"
 ```
 
-Cucumber HTML, JSON and JUnit reports are written under `target/cucumber-report.*`. Extent reports are generated at `target/extent-reports/testng.html` and `target/extent-reports/cucumber.html`, including TestNG statuses and detailed Cucumber scenarios. REST Assured logs request method/URI and HTTP error responses for diagnosis without logging credentials or authorization headers.
+Cucumber outputs are written to `target/cucumber-report.*`. Extent reports are generated as `target/extent-reports/testng.html` and `target/extent-reports/cucumber.html`; Allure results are under `target/allure-results` (`mvn allure:serve` opens the report).
 
-Java examples include JSON Schema and Hamcrest assertions; `List`, `Set`, `Map`, `Deque`, streams and lambdas; POJO request serialization and profile deserialization; JSON-driven TestNG `DataProvider` cases; Basic authentication against httpbin; and bearer-token/OAuth2-style authentication with DummyJSON. The OAuth2 example demonstrates use of a supplied access token; the public sample API does not provide a complete OAuth2 authorization/token-issuance flow.
+Examples demonstrate JSON Schema and Hamcrest validation; Java `List`, `Set`, `Map`, `Deque`, streams and lambdas; POJO request serialization and response deserialization; JSON-driven TestNG `DataProvider`; Basic auth against httpbin; and bearer-token authentication through REST Assured's OAuth2 access-token support. DummyJSON does not expose a complete OAuth2 grant/token-issuance flow. `UserLifecycleChainingTest` demonstrates create ? retrieve ? update ? retrieve against a stateful in-memory HTTP test server, avoiding the non-persistence limitation of the public sample API.
 
-The posts Scenario Outline updates different fields and typed values from its Examples table. Authentication scenarios include invalid-login and unauthenticated responses. DummyJSON simulates writes and does not persist them, so a true persistent create/retrieve/update chain must target an owned staging API; these sample write responses do not represent database state.
+REST Assured logs request method/URI and HTTP error responses for diagnosis. Authorization credentials/headers and normal response bodies are not logged.
 
-The sample API base URL can be overridden without editing files:
+The `emilys` credentials in `src/test/resources/config.properties` are DummyJSON's public demo account. For another target, set `-Dtarget.app.base.url=...`, `-Dtarget.app.username=...`, and `-Dtarget.app.password=...`. Do not commit private credentials.
 
-```bash
-mvn clean test -Dtarget.app.base.url=https://dummyjson.com
-```
+## Bruno collections
 
-The sample `emilys` credentials in `src/test/resources/config.properties` are DummyJSON's public demo account. For another API, supply its test credentials through JVM system properties (`-Dtarget.app.username=... -Dtarget.app.password=...`) or update the local configuration. Do not put private credentials in source control.
-
-## Run with Bruno
-
-Two equivalent Bruno collections are included: `bruno/dummyjson-poc` uses OpenCollection YAML, and `bruno/dummyjson-poc-bru` uses Bruno's `.bru` format.
-
-1. Install [Bruno](https://www.usebruno.com/downloads) and open either collection folder in the app.
-2. Select the `local` environment.
-3. Run requests in sequence. The login request saves the access token for the authenticated-profile request.
-
-To run either collection from a terminal (Node.js 22+), use its collection directory:
+Two equivalent collections are included: `bruno/dummyjson-poc` (OpenCollection YAML) and `bruno/dummyjson-poc-bru` (`.bru`). Open either folder in Bruno, select the `local` environment, and run requests in sequence. From Node.js 22+, run the Bruno CLI from each collection root:
 
 ```bash
-cd bruno/dummyjson-poc
-npx --yes @usebruno/cli@4.4.0 run --env local
-
-cd ../dummyjson-poc-bru
 npx --yes @usebruno/cli@4.4.0 run --env local
 ```
-
-In Windows PowerShell, use `npx.cmd` in place of `npx` if script execution is restricted.
-
-Both collections include login, authenticated profile, product search, list posts, and simulated post create/update/delete requests. Bruno docs: [getting started](https://docs.usebruno.com/introduction/getting-started.md), [CLI quick start](https://docs.usebruno.com/bru-cli/quick-start.md), [Bru format](https://docs.usebruno.com/bru-lang/overview.md).
 
 ## GitHub Actions
 
-`.github/workflows/api-tests.yml` runs two independent jobs for pushes and pull requests to `main`/`master`, on an hourly schedule (`0 * * * *`), and for manual dispatch. GitHub scheduled workflows run from the repository's default branch; the first scheduled run can be delayed by GitHub during periods of high load.
+`.github/workflows/api-tests.yml` runs Maven/TestNG/Cucumber and both Bruno collections for pushes, pull requests, manual dispatch, and hourly. The daily `30 4 * * *` schedule is 10:00 AM IST; it produces a case-by-case pass/fail/skip email report and attaches reports.
 
-- **Maven / TestNG / Cucumber:** runs the Java API suite on JDK 17, generates Allure and Extent reports, and uploads test result artifacts.
-- **Bruno:** runs both collection formats using the Bruno CLI on Node.js 22 and uploads their JUnit reports.
-- The additional daily schedule (`30 4 * * *`) runs at **10:00 AM India Standard Time**. It creates a consolidated email report listing each Java/TestNG, Cucumber and Bruno case with pass/fail/skipped status and failure details, and attaches the underlying reports.
-
-To enable email delivery, add these in **GitHub repository Settings ? Secrets and variables ? Actions**. Set `REPORT_EMAIL_TO` as a repository variable to a comma-separated peer list, and add secrets `REPORT_EMAIL_FROM`, `SMTP_SERVER`, `SMTP_USERNAME`, and `SMTP_PASSWORD`; optionally set `SMTP_PORT` (defaults to 587). Use an SMTP app password where the mail provider requires one. Secrets are not stored in this repository. Until configured, the daily report is still generated and uploaded as a workflow artifact, but no email is sent.
-
-Find reports under the completed workflow's **Artifacts** section. If you change the API target or use private test credentials in CI, configure GitHub repository variables/secrets and pass them to the relevant job; do not commit secrets.
+Email delivery requires the repository variable `REPORT_EMAIL_TO` and Actions secrets `REPORT_EMAIL_FROM`, `SMTP_SERVER`, `SMTP_USERNAME`, and `SMTP_PASSWORD`; optionally set `SMTP_PORT` (defaults to 587). For Gmail use an App Password, not your normal account password. Without SMTP settings, the report still uploads as a workflow artifact.
 
 ## Project layout
 
 ```text
-src/main/java/com/poc/framework/       Reusable client, configuration, routes, models and specs
-src/test/java/com/poc/tests/           TestNG API tests
+src/main/java/com/poc/framework/       Reusable REST client, configuration, routes, models and specs
+src/test/java/com/poc/tests/           TestNG tests, auth, data provider and lifecycle chain
 src/test/java/com/poc/tests/steps/     Cucumber step definitions
-src/test/java/com/poc/tests/reporting/ TestNG Extent report listener
-src/test/java/com/poc/tests/models/    Response POJOs for deserialization
-src/test/resources/features/           Authentication, product and posts Gherkin scenarios
-src/test/resources/data/               JSON-driven TestNG data-provider cases
-src/test/resources/                    Test configuration, JSON schemas and Extent settings
-scripts/                               Daily test-result email report generator
-bruno/dummyjson-poc/                   Bruno collection and local environment
-bruno/dummyjson-poc-bru/               Equivalent Bruno .bru collection and environment
-.github/workflows/api-tests.yml        Maven and Bruno CI jobs
-testng.xml                             Default TestNG suite
-pom.xml                                Maven dependencies and plugins
+src/test/java/com/poc/tests/reporting/ TestNG Extent listener
+src/test/java/com/poc/tests/models/    Response POJOs
+src/test/resources/features/           Authentication, product and posts scenarios
+src/test/resources/data/               JSON-driven test data
+src/test/resources/                    Schemas and Extent settings
+bruno/                                 YAML and .bru collections
+scripts/                               Daily test-result report generator
+.github/workflows/api-tests.yml        CI, schedules, reports and email
 ```
-
-## API references
-
-- [DummyJSON authentication](https://dummyjson.com/docs/auth)
-- [DummyJSON products](https://dummyjson.com/docs/products)
-- [DummyJSON posts](https://dummyjson.com/docs/posts)
-- [Bruno CLI](https://docs.usebruno.com/bru-cli/quick-start.md)
