@@ -1,9 +1,10 @@
+import csv
 import html
 import json
 import os
 import sys
 import xml.etree.ElementTree as ET
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
 
@@ -83,7 +84,37 @@ def collect_cases(root):
     return cases
 
 
-def render_report(cases, java_result, bruno_result, run_url):
+def jmeter_sampler_rows(jtl_path):
+    if not jtl_path.exists():
+        return [], 0
+
+    groups = defaultdict(list)
+    with jtl_path.open(newline="", encoding="utf-8") as results_file:
+        for sample in csv.DictReader(results_file):
+            groups[sample.get("label") or "Unlabeled"].append(sample)
+
+    rows = []
+    errors_total = 0
+    for label, samples in sorted(groups.items()):
+        elapsed = [int(sample["elapsed"]) for sample in samples]
+        errors = sum(1 for sample in samples if sample.get("success", "").lower() != "true")
+        errors_total += errors
+        ordered = sorted(elapsed)
+        p95 = ordered[max(0, (95 * len(ordered) + 99) // 100 - 1)]
+        rows.append(
+            "<tr><td>{}</td><td>{}</td><td>{}</td><td>{:.1f}</td><td>{}</td><td>{}</td></tr>".format(
+                html.escape(label),
+                len(samples),
+                errors,
+                sum(elapsed) / len(elapsed),
+                p95,
+                max(elapsed),
+            )
+        )
+    return rows, errors_total
+
+
+def render_report(cases, java_result, bruno_result, jmeter_result, run_url, jmeter_jtl_path):
     counts = Counter(case["status"] for case in cases)
     rows = []
     for case in cases:
@@ -97,17 +128,38 @@ def render_report(cases, java_result, bruno_result, run_url):
     if not rows:
         rows.append('<tr><td colspan="4">No individual test-case reports were found. Check the attached job artifacts.</td></tr>')
 
-    overall = "PASS" if java_result == "success" and bruno_result == "success" and counts["FAIL"] == 0 else "FAIL"
+    jmeter_rows, jmeter_errors = jmeter_sampler_rows(jmeter_jtl_path)
+    jmeter_table = (
+        "<table border=\"1\" cellpadding=\"6\" cellspacing=\"0\" style=\"border-collapse:collapse;width:100%\">"
+        "<thead><tr><th>JMeter sampler</th><th>Samples</th><th>Errors</th><th>Avg (ms)</th>"
+        "<th>p95 (ms)</th><th>Max (ms)</th></tr></thead><tbody>"
+        + "".join(jmeter_rows)
+        + "</tbody></table>"
+        if jmeter_rows
+        else "<p>No JMeter samples were available; inspect the workflow run and artifacts.</p>"
+    )
+    overall = (
+        "PASS"
+        if java_result == "success"
+        and bruno_result == "success"
+        and jmeter_result == "success"
+        and counts["FAIL"] == 0
+        and jmeter_errors == 0
+        else "FAIL"
+    )
     return f"""<!doctype html>
 <html><body style="font-family:Arial,sans-serif;color:#222">
-<h2>Daily API automation report: {overall}</h2>
-<p><b>Java/TestNG job:</b> {html.escape(java_result)} &nbsp; <b>Bruno job:</b> {html.escape(bruno_result)}</p>
+<h2>Daily API and performance automation report: {overall}</h2>
+<p><b>Java/TestNG:</b> {html.escape(java_result)} &nbsp; <b>Bruno:</b> {html.escape(bruno_result)}
+&nbsp; <b>JMeter E2E:</b> {html.escape(jmeter_result)}</p>
 <p><b>Cases:</b> {len(cases)} total, {counts['PASS']} passed, {counts['FAIL']} failed, {counts['SKIPPED']} skipped.</p>
 <p><a href="{html.escape(run_url, quote=True)}">Open GitHub Actions run</a></p>
 <table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse;width:100%">
 <thead><tr><th>Suite</th><th>Test case / scenario</th><th>Result</th><th>Failure detail</th></tr></thead>
 <tbody>{''.join(rows)}</tbody></table>
-<p>Full JUnit and Cucumber reports are attached or available as workflow artifacts.</p>
+<h3>JMeter end-to-end performance</h3>
+{jmeter_table}
+<p>JMeter samples with errors: {jmeter_errors}. Full JUnit, Cucumber, and JMeter dashboard reports are attached or available as workflow artifacts.</p>
 </body></html>"""
 
 
@@ -115,12 +167,15 @@ def main():
     reports_root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("target/reports")
     output = Path(sys.argv[2]) if len(sys.argv) > 2 else Path("target/email-report.html")
     cases = collect_cases(reports_root)
+    jmeter_jtl_path = reports_root / "jmeter" / "results.jtl"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(render_report(
         cases,
-        os.environ.get("JAVA_JOB_RESULT", "unknown"),
-        os.environ.get("BRUNO_JOB_RESULT", "unknown"),
+        os.environ.get("JAVA_TEST_RESULT", os.environ.get("JAVA_JOB_RESULT", "unknown")),
+        os.environ.get("BRUNO_TEST_RESULT", os.environ.get("BRUNO_JOB_RESULT", "unknown")),
+        os.environ.get("JMETER_JOB_RESULT", "unknown"),
         os.environ.get("GITHUB_RUN_URL", ""),
+        jmeter_jtl_path,
     ), encoding="utf-8")
     print(f"Wrote {len(cases)} test-case results to {output}")
 

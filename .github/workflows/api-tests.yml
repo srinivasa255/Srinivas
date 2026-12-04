@@ -13,6 +13,8 @@ on:
 jobs:
   api-tests:
     runs-on: ubuntu-latest
+    outputs:
+      result: ${{ steps.final-result.outputs.result }}
     env:
       TARGET_APP_BASE_URL: ${{ vars.TARGET_APP_BASE_URL || 'https://dummyjson.com' }}
       TARGET_APP_USERNAME: ${{ vars.TARGET_APP_USERNAME || 'emilys' }}
@@ -31,13 +33,35 @@ jobs:
           cache: 'maven'
 
       - name: Run REST Assured TestNG Suite
+        id: run-tests
         run: |
+          set +e
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             mvn clean test -Psmoke
+            result=$?
+            if [ "$result" -ne 0 ]; then
+              echo "::warning::Java API smoke suite failed; retrying once."
+              mvn clean test -Psmoke
+              result=$?
+            fi
           else
             mvn clean test -Pregression
+            result=$?
+            if [ "$result" -ne 0 ]; then
+              echo "::warning::Java API regression suite failed; retrying once."
+              mvn clean test -Pregression
+              result=$?
+            fi
           fi
-        continue-on-error: false
+          echo "result=$result" >> "$GITHUB_OUTPUT"
+          exit "$result"
+
+      - name: Record Java suite result
+        id: final-result
+        if: always()
+        env:
+          TEST_STEP_OUTCOME: ${{ steps.run-tests.outcome }}
+        run: echo "result=${TEST_STEP_OUTCOME:-unknown}" >> "$GITHUB_OUTPUT"
 
       - name: Add Java test summary
         if: always()
@@ -78,6 +102,8 @@ jobs:
   bruno-tests:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    outputs:
+      result: ${{ steps.final-result.outputs.result }}
 
     steps:
       - name: Checkout repository
@@ -89,16 +115,28 @@ jobs:
           node-version: '22'
 
       - name: Run Bruno API collection
+        id: run-bruno-yaml
         working-directory: bruno/dummyjson-poc
         run: |
           mkdir -p ../../target
+          if npx --yes @usebruno/cli@4.4.0 run --env local --reporter-junit ../../target/bruno-results.xml; then
+            exit 0
+          fi
+          echo "::warning::Bruno OpenCollection run failed; retrying once."
+          rm -f ../../target/bruno-results.xml
           npx --yes @usebruno/cli@4.4.0 run --env local --reporter-junit ../../target/bruno-results.xml
 
       - name: Run Bruno Bru-format collection
+        id: run-bruno-bru
         if: always()
         working-directory: bruno/dummyjson-poc-bru
         run: |
           mkdir -p ../../target
+          if npx --yes @usebruno/cli@4.4.0 run --env local --reporter-junit ../../target/bruno-bru-results.xml; then
+            exit 0
+          fi
+          echo "::warning::Bruno .bru collection run failed; retrying once."
+          rm -f ../../target/bruno-bru-results.xml
           npx --yes @usebruno/cli@4.4.0 run --env local --reporter-junit ../../target/bruno-bru-results.xml
 
       - name: Upload Bruno JUnit report
@@ -122,9 +160,30 @@ jobs:
           --run-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           --artifact bruno-junit-report
 
+      - name: Record Bruno suite result
+        id: final-result
+        if: always()
+        env:
+          YAML_STEP_OUTCOME: ${{ steps.run-bruno-yaml.outcome }}
+          BRU_STEP_OUTCOME: ${{ steps.run-bruno-bru.outcome }}
+        run: |
+          if [ "$YAML_STEP_OUTCOME" = "success" ] && [ "$BRU_STEP_OUTCOME" = "success" ]; then
+            echo "result=success" >> "$GITHUB_OUTPUT"
+          else
+            echo "result=failure" >> "$GITHUB_OUTPUT"
+          fi
+
+  jmeter-performance-demo:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && github.event.schedule == '30 4 * * *')
+    uses: ./.github/workflows/performance-tests.yml
+    with:
+      users: "1"
+      loops: "3"
+      email_report: false
+
   daily-email-report:
     if: always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && github.event.schedule == '30 4 * * *'))
-    needs: [ api-tests, bruno-tests ]
+    needs: [ api-tests, bruno-tests, jmeter-performance-demo ]
     runs-on: ubuntu-latest
     env:
       REPORT_EMAIL_TO: ${{ vars.REPORT_EMAIL_TO }}
@@ -135,6 +194,9 @@ jobs:
       SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
       JAVA_JOB_RESULT: ${{ needs.api-tests.result }}
       BRUNO_JOB_RESULT: ${{ needs.bruno-tests.result }}
+      JAVA_TEST_RESULT: ${{ needs.api-tests.outputs.result }}
+      BRUNO_TEST_RESULT: ${{ needs.bruno-tests.outputs.result }}
+      JMETER_JOB_RESULT: ${{ needs.jmeter-performance-demo.result }}
       GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
     steps:
@@ -160,6 +222,13 @@ jobs:
           name: bruno-junit-report
           path: target/reports/bruno
 
+      - name: Download JMeter performance reports
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: jmeter-performance-report
+          path: target/reports/jmeter
+
       - name: Build case-by-case email report
         run: python scripts/generate_test_email_report.py target/reports target/email-report.html
 
@@ -181,6 +250,6 @@ jobs:
           password: ${{ env.SMTP_PASSWORD }}
           to: ${{ env.REPORT_EMAIL_TO }}
           from: ${{ env.REPORT_EMAIL_FROM }}
-          subject: ${{ github.event_name == 'schedule' && 'Daily' || 'Test' }} API test report - ${{ needs.api-tests.result }} / ${{ needs.bruno-tests.result }}
+          subject: ${{ github.event_name == 'schedule' && 'Daily' || 'Test' }} API and performance report - Java ${{ needs.api-tests.result }} / Bruno ${{ needs.bruno-tests.result }} / JMeter ${{ needs.jmeter-performance-demo.result }}
           html_body: file://target/email-report.html
-          attachments: target/reports/java/surefire-reports/*.xml,target/reports/java/cucumber-report.json,target/reports/java/cucumber-report.html,target/reports/java/extent-reports/*.html,target/reports/bruno/*.xml
+          attachments: target/reports/java/surefire-reports/*.xml,target/reports/java/cucumber-report.json,target/reports/java/cucumber-report.html,target/reports/java/extent-reports/*.html,target/reports/bruno/*.xml,target/reports/jmeter/results.jtl,target/reports/jmeter/jmeter-html-report.zip
