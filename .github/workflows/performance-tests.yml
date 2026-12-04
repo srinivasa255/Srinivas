@@ -115,7 +115,7 @@ jobs:
              [ -n "$SMTP_SERVER" ] && [ -n "$SMTP_USERNAME" ] && [ -n "$SMTP_PASSWORD" ]; then
             echo "enabled=true" >> "$GITHUB_OUTPUT"
             attachments=""
-            for file in target/performance/jmeter-html-report.zip target/performance/results.jtl; do
+            for file in target/performance/email-report.html; do
               if [ -f "$file" ]; then
                 attachments="${attachments:+$attachments,}$file"
               fi
