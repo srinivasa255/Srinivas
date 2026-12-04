@@ -57,7 +57,7 @@ npx --yes @usebruno/cli@4.4.0 run --env local
 
 ## GitHub Actions
 
-`.github/workflows/api-tests.yml` runs Maven/TestNG/Cucumber and both Bruno collections for pushes, pull requests, manual dispatch, and hourly. The daily `30 4 * * *` schedule is 10:00 AM IST; that run also runs the local JMeter E2E plan and sends one consolidated email with case-by-case pass/fail/skip results and per-sampler performance timings. Failed Java, Bruno, and JMeter runs are retried once; the report is sent with the final result even if the retry fails.
+`.github/workflows/api-tests.yml` runs Maven/TestNG/Cucumber and both Bruno collections for pushes, pull requests, manual dispatch, and hourly. The daily `30 4 * * *` schedule is 10:00 AM IST; that run also runs the local JMeter E2E plan and sends one consolidated email with case-by-case pass/fail/skip results and per-sampler performance timings. Failed Java, Bruno, and JMeter runs are retried once; the report is sent with the final result even if the retry fails. The email contains the full functional and performance summary; download detailed JMeter dashboard/JTL files from the linked Actions run artifacts.
 
 Email delivery uses repository variables `REPORT_EMAIL_TO` and `REPORT_EMAIL_FROM`, plus Actions secrets `SMTP_SERVER`, `SMTP_USERNAME`, and `SMTP_PASSWORD`; optionally set `SMTP_PORT` (defaults to 587). For Gmail use an App Password, not your normal account password. Manually dispatching the API workflow sends a consolidated test email; manually dispatching the standalone JMeter workflow sends a JMeter-only test email. Without SMTP settings, reports still upload as workflow artifacts.
 

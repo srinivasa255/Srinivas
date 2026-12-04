@@ -252,4 +252,4 @@ jobs:
           from: ${{ env.REPORT_EMAIL_FROM }}
           subject: ${{ github.event_name == 'schedule' && 'Daily' || 'Test' }} API and performance report - Java ${{ needs.api-tests.result }} / Bruno ${{ needs.bruno-tests.result }} / JMeter ${{ needs.jmeter-performance-demo.result }}
           html_body: file://target/email-report.html
-          attachments: target/reports/java/surefire-reports/*.xml,target/reports/java/cucumber-report.json,target/reports/java/cucumber-report.html,target/reports/java/extent-reports/*.html,target/reports/bruno/*.xml,target/reports/jmeter/results.jtl,target/reports/jmeter/jmeter-html-report.zip
+          attachments: target/reports/java/surefire-reports/*.xml,target/reports/java/cucumber-report.json,target/reports/java/cucumber-report.html,target/reports/java/extent-reports/*.html,target/reports/bruno/*.xml
